@@ -254,7 +254,7 @@
       "transformation": "none"
     },
     {
-      "file": "/falcon/docs/2026-11/okta-app.jpg",
+      "file": "/falcon/docs/2026-11/okta-saml-application.jpg",
       "locale": "en",
       "provider": "okta",
       "source": "official-provider-documentation",
@@ -268,7 +268,7 @@
       "transformation": "png-to-jpeg"
     },
     {
-      "file": "/falcon/docs/2026-11-ru/okta-app.jpg",
+      "file": "/falcon/docs/2026-11-ru/okta-saml-application.jpg",
       "locale": "ru",
       "provider": "okta",
       "source": "official-provider-documentation",
