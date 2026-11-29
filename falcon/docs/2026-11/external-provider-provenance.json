@@ -252,6 +252,62 @@
       "sha256": "fefd2e07374c4aa772f822a376706dbaf81d24e5172422819645d47e2206fece",
       "privacyReview": "passed",
       "transformation": "none"
+    },
+    {
+      "file": "/falcon/docs/2026-11/okta-app.jpg",
+      "locale": "en",
+      "provider": "okta",
+      "source": "official-provider-documentation",
+      "sourceUrl": "https://developer.okta.com/img/okta-admin-ui-create-new-application-integration.png",
+      "uiLocale": "en",
+      "width": 942,
+      "height": 544,
+      "rawSha256": "3cd217eb63bace48f23da2382a5b64fd0d5d72334a737769ed2e848d9810e82b",
+      "sha256": "d22d272818c896a51800a76ef3f0356f67c3d53c8bb04c7a172c6ab6c22cb106",
+      "privacyReview": "passed",
+      "transformation": "png-to-jpeg"
+    },
+    {
+      "file": "/falcon/docs/2026-11-ru/okta-app.jpg",
+      "locale": "ru",
+      "provider": "okta",
+      "source": "official-provider-documentation",
+      "sourceUrl": "https://developer.okta.com/img/okta-admin-ui-create-new-application-integration.png",
+      "uiLocale": "en",
+      "width": 942,
+      "height": 544,
+      "rawSha256": "3cd217eb63bace48f23da2382a5b64fd0d5d72334a737769ed2e848d9810e82b",
+      "sha256": "d22d272818c896a51800a76ef3f0356f67c3d53c8bb04c7a172c6ab6c22cb106",
+      "privacyReview": "passed",
+      "transformation": "png-to-jpeg"
+    },
+    {
+      "file": "/falcon/docs/2026-11/okta-certificate.jpg",
+      "locale": "en",
+      "provider": "okta",
+      "source": "official-provider-documentation",
+      "sourceUrl": "https://developer.okta.com/img/updating-saml-certs/signing-certificates-ui.png",
+      "uiLocale": "en",
+      "width": 1120,
+      "height": 501,
+      "rawSha256": "d707431815cad470384c33b3a8a357278408e56e4c686b50121a14d188f242fc",
+      "sha256": "48d760bc451496d8f64421e556bfe7d68cbb6b8ae6cc0fb7d4aa2add5215d8e8",
+      "privacyReview": "passed",
+      "transformation": "png-to-jpeg"
+    },
+    {
+      "file": "/falcon/docs/2026-11-ru/okta-certificate.jpg",
+      "locale": "ru",
+      "provider": "okta",
+      "source": "official-provider-documentation",
+      "sourceUrl": "https://developer.okta.com/img/updating-saml-certs/signing-certificates-ui.png",
+      "uiLocale": "en",
+      "width": 1120,
+      "height": 501,
+      "rawSha256": "d707431815cad470384c33b3a8a357278408e56e4c686b50121a14d188f242fc",
+      "sha256": "48d760bc451496d8f64421e556bfe7d68cbb6b8ae6cc0fb7d4aa2add5215d8e8",
+      "privacyReview": "passed",
+      "transformation": "png-to-jpeg"
     }
   ]
 }
