@@ -1,0 +1,1 @@
+import{n as e,t}from"./case-reader.DwgtoM9i.js";var n=document.body;e(n,t(n.dataset.work)),document.addEventListener(`keydown`,e=>{e.key===`Escape`&&!e.defaultPrevented&&!document.fullscreenElement&&n.querySelector(`[data-case-close]`)?.click()});
