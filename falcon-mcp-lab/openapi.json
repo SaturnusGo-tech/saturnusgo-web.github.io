@@ -1,0 +1,1003 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Order Desk QA API",
+    "version": "1.0.0",
+    "description": "Synthetic B2B order and warehouse workflow for QA. Each test session starts with the same accounts, products and stock. Sessions are isolated, expire 24 hours after creation, and accept up to 120 successful order mutations. All prices, credit limits, order totals and refunds are integer USD cents. Create a new session for each test scenario. Keep session IDs to the test participants."
+  },
+  "servers": [
+    {
+      "url": "https://falcon-mcp-order-lab.saturn00100101.workers.dev/api",
+      "description": "Hosted QA fixture"
+    },
+    {
+      "url": "http://127.0.0.1:4700/api",
+      "description": "Local development"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health"
+    },
+    {
+      "name": "Sessions"
+    },
+    {
+      "name": "Orders"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Check QA API readiness",
+        "tags": [
+          "Health"
+        ],
+        "responses": {
+          "200": {
+            "description": "API ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                },
+                "example": {
+                  "status": "ok",
+                  "service": "order-desk",
+                  "contractVersion": "1.0.0",
+                  "sessionTtlHours": 24
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions": {
+      "post": {
+        "operationId": "startSession",
+        "summary": "Start an isolated 24-hour QA session",
+        "tags": [
+          "Sessions"
+        ],
+        "responses": {
+          "201": {
+            "description": "A clean session at revision 0.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Quoted session revision, e.g. \"1\".",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON exceeds 12 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Request Content-Type must be application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The request must be a JSON object.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The session could not be created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              },
+              "example": {}
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{sessionId}": {
+      "get": {
+        "operationId": "getSession",
+        "summary": "Read session data, inventory, orders and audit history",
+        "tags": [
+          "Sessions"
+        ],
+        "responses": {
+          "200": {
+            "description": "Current snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Quoted session revision, e.g. \"1\".",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The session is unavailable or expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          }
+        ]
+      }
+    },
+    "/sessions/{sessionId}/orders": {
+      "post": {
+        "operationId": "createOrder",
+        "summary": "Create a draft order",
+        "tags": [
+          "Orders"
+        ],
+        "responses": {
+          "201": {
+            "description": "Draft order and current session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderMutation"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Quoted session revision, e.g. \"1\".",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotency-Replayed": {
+                "description": "true when a previously successful request was replayed.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON, revision or idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The session has expired or does not exist, or the requested order does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule conflict, operation limit, concurrent update, or conflicting idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match revision is stale. Read the session before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "error": {
+                    "code": "STALE_REVISION",
+                    "message": "Refresh the session before retrying with its new revision.",
+                    "details": {
+                      "revision": 2
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON exceeds 12 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Request Content-Type must be application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request body, order fields or action values are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNKNOWN_PRODUCT",
+                    "message": "Choose a product from the catalog."
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected test API error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "Creating a draft does not reserve inventory or use credit. The session supplies current customer, warehouse and product IDs.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrder"
+              },
+              "example": {
+                "customerId": "northstar",
+                "warehouse": "east",
+                "lines": [
+                  {
+                    "productId": "dock",
+                    "quantity": 2
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          }
+        ]
+      }
+    },
+    "/sessions/{sessionId}/orders/{orderId}/actions": {
+      "post": {
+        "operationId": "applyOrderAction",
+        "summary": "Apply a business action to an order",
+        "tags": [
+          "Orders"
+        ],
+        "responses": {
+          "200": {
+            "description": "Updated order and current session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderMutation"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "description": "Quoted session revision, e.g. \"1\".",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Idempotency-Replayed": {
+                "description": "true when a previously successful request was replayed.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed JSON, revision or idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The session has expired or does not exist, or the requested order does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Business rule conflict, operation limit, concurrent update, or conflicting idempotency key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "If-Match revision is stale. Read the session before retrying.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "error": {
+                    "code": "STALE_REVISION",
+                    "message": "Refresh the session before retrying with its new revision.",
+                    "details": {
+                      "revision": 2
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON exceeds 12 KiB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Request Content-Type must be application/json.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Request body, order fields or action values are invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "error": {
+                    "code": "UNKNOWN_PRODUCT",
+                    "message": "Choose a product from the catalog."
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected test API error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "Use reserve → approve → ship → deliver for fulfillment. Cancel before shipment. Return specific quantities from a delivered order. See OrderAction for the business rules.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderAction"
+              },
+              "example": {
+                "action": "reserve"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          },
+          {
+            "$ref": "#/components/parameters/IfMatch"
+          },
+          {
+            "$ref": "#/components/parameters/IdempotencyKey"
+          },
+          {
+            "$ref": "#/components/parameters/OrderId"
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "SessionId": {
+        "name": "sessionId",
+        "in": "path",
+        "required": true,
+        "description": "ID from the Start session response.",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "OrderId": {
+        "name": "orderId",
+        "in": "path",
+        "required": true,
+        "description": "Order ID returned by Create order.",
+        "schema": {
+          "type": "string",
+          "pattern": "^ORD-[0-9]{4}$",
+          "example": "ORD-0001"
+        }
+      },
+      "IfMatch": {
+        "name": "If-Match",
+        "in": "header",
+        "required": false,
+        "description": "Optional expected session revision. Quote the revision or send it as digits. A stale revision yields 412.",
+        "schema": {
+          "type": "string",
+          "pattern": "^(?:[0-9]+|\"[0-9]+\")$",
+          "example": "\"1\""
+        }
+      },
+      "IdempotencyKey": {
+        "name": "Idempotency-Key",
+        "in": "header",
+        "required": false,
+        "description": "Optional key unique per session. An identical retry replays the successful order result without another transition. Reusing the key for a different operation yields 409.",
+        "schema": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[A-Za-z0-9_.:-]+$",
+          "example": "reserve-001"
+        }
+      }
+    },
+    "schemas": {
+      "Health": {
+        "type": "object",
+        "required": [
+          "status",
+          "service",
+          "contractVersion",
+          "sessionTtlHours"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok"
+            ]
+          },
+          "service": {
+            "type": "string",
+            "enum": [
+              "order-desk"
+            ]
+          },
+          "contractVersion": {
+            "type": "string"
+          },
+          "sessionTtlHours": {
+            "type": "integer",
+            "example": 24
+          }
+        }
+      },
+      "Customer": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "creditLimit"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "northstar"
+          },
+          "name": {
+            "type": "string"
+          },
+          "creditLimit": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Amount in USD cents."
+          }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "price"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "dock"
+          },
+          "name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Amount in USD cents."
+          }
+        }
+      },
+      "Stock": {
+        "type": "object",
+        "required": [
+          "warehouse",
+          "productId",
+          "onHand",
+          "reserved"
+        ],
+        "properties": {
+          "warehouse": {
+            "type": "string",
+            "enum": [
+              "east",
+              "west"
+            ]
+          },
+          "productId": {
+            "type": "string"
+          },
+          "onHand": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reserved": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "description": "Available units = onHand minus reserved, separately for each warehouse and SKU."
+      },
+      "LineInput": {
+        "type": "object",
+        "required": [
+          "productId",
+          "quantity"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string",
+            "example": "dock"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "OrderLine": {
+        "type": "object",
+        "required": [
+          "productId",
+          "quantity",
+          "unitPrice",
+          "returnedQty"
+        ],
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unitPrice": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Amount in USD cents."
+          },
+          "returnedQty": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "CreateOrder": {
+        "type": "object",
+        "required": [
+          "customerId",
+          "warehouse",
+          "lines"
+        ],
+        "properties": {
+          "customerId": {
+            "type": "string",
+            "example": "northstar"
+          },
+          "warehouse": {
+            "type": "string",
+            "enum": [
+              "east",
+              "west"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineInput"
+            },
+            "minItems": 1
+          }
+        },
+        "description": "Use a known customer, warehouse and product IDs. Each product can appear once. Quantities must be positive whole numbers."
+      },
+      "OrderAction": {
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "reserve",
+              "approve",
+              "ship",
+              "deliver",
+              "cancel",
+              "return"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LineInput"
+            },
+            "minItems": 1,
+            "description": "Required for return. Return only SKUs and outstanding quantities from the order."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Optional note for the audit history."
+          }
+        },
+        "description": "Reserve in draft: reserve the entire order atomically against availability at the selected warehouse. Approve in reserved: the order plus this customer’s approved, shipped and delivered balance (net of refunds) must fit their credit limit. Ship in approved: consume on-hand units and clear all reservations for that shipment. Deliver in shipped. Cancel in draft, reserved or approved: release all of the order’s reservations and any approved credit exposure. Return in delivered: restock accepted quantities into the original warehouse and increase cumulative refunds by the returned quantity at the original unit price. Remain delivered after a partial return; become returned after all units are returned. Canceled and returned orders are terminal. Failed actions leave the order, inventory, session revision and timeline unchanged."
+      },
+      "Order": {
+        "type": "object",
+        "required": [
+          "id",
+          "customerId",
+          "warehouse",
+          "lines",
+          "total",
+          "refundTotal",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^ORD-[0-9]{4}$",
+            "example": "ORD-0001"
+          },
+          "customerId": {
+            "type": "string"
+          },
+          "warehouse": {
+            "type": "string",
+            "enum": [
+              "east",
+              "west"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderLine"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Amount in USD cents."
+          },
+          "refundTotal": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Amount in USD cents."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "reserved",
+              "approved",
+              "shipped",
+              "delivered",
+              "canceled",
+              "returned"
+            ]
+          }
+        }
+      },
+      "AuditEvent": {
+        "type": "object",
+        "required": [
+          "id",
+          "orderId",
+          "action",
+          "fromStatus",
+          "toStatus",
+          "at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "EVT-0001"
+          },
+          "orderId": {
+            "type": "string",
+            "pattern": "^ORD-[0-9]{4}$",
+            "example": "ORD-0001"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "create",
+              "reserve",
+              "approve",
+              "ship",
+              "deliver",
+              "cancel",
+              "return"
+            ]
+          },
+          "fromStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "reserved",
+              "approved",
+              "shipped",
+              "delivered",
+              "canceled",
+              "returned",
+              null
+            ],
+            "nullable": true
+          },
+          "toStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "reserved",
+              "approved",
+              "shipped",
+              "delivered",
+              "canceled",
+              "returned"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "id",
+          "revision",
+          "expiresAt",
+          "customers",
+          "products",
+          "inventory",
+          "orders",
+          "events"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Customer"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Product"
+            }
+          },
+          "inventory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Stock"
+            }
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            }
+          }
+        }
+      },
+      "OrderMutation": {
+        "type": "object",
+        "required": [
+          "order",
+          "session"
+        ],
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/Order"
+          },
+          "session": {
+            "$ref": "#/components/schemas/Session"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "INVALID_TRANSITION"
+              },
+              "message": {
+                "type": "string"
+              },
+              "details": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

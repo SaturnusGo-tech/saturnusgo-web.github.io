@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A sandbox for testing a B2B order and warehouse workflow.">
+  <title>Order Desk</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./config.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="masthead">
+    <div class="container masthead-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">OD</span>
+        <strong>Order Desk</strong>
+      </div>
+      <nav class="masthead-links" aria-label="API resources">
+        <a href="./qa-brief.md">QA brief</a>
+        <a href="./openapi.json">OpenAPI</a>
+        <a href="./postman.json">Postman collection</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container workspace" id="content">
+    <div id="feedback" class="feedback" aria-live="polite" aria-atomic="true" hidden></div>
+    <section id="session-gate" aria-labelledby="gate-title">
+      <h1 id="gate-title">Order and warehouse sandbox</h1>
+      <p>Run orders from reservation to delivery. Every test session starts with its own inventory and customer accounts.</p>
+      <button type="button" class="primary" id="start-session">Start test session</button>
+      <details id="join-session">
+        <summary>Open an existing test session</summary>
+        <form id="join-form">
+          <label for="session-input">Session ID</label>
+          <div class="inline">
+            <input type="text" id="session-input" name="session" required maxlength="100" autocomplete="off" spellcheck="false">
+            <button type="submit" class="secondary">Open session</button>
+          </div>
+        </form>
+      </details>
+      <noscript>Enable JavaScript to connect to the warehouse API.</noscript>
+    </section>
+    <div id="workbench" hidden>
+      <section class="session-bar" aria-label="Current test session">
+        <div class="session-info">
+          <span>Session ID</span>
+          <code id="session-id"></code>
+          <span id="session-revision"></span>
+        </div>
+        <div class="session-controls">
+          <button type="button" id="copy-session">Copy session ID</button>
+          <button type="button" id="refresh-session">Refresh</button>
+          <button type="button" id="new-session" class="primary">New test session</button>
+        </div>
+      </section>
+      <nav class="workbench-nav" aria-label="Workbench views">
+        <a href="#orders" data-view="orders">Orders</a>
+        <a href="#inventory" data-view="inventory">Inventory</a>
+        <a href="#customers" data-view="customers">Customers</a>
+        <a href="#audit" data-view="audit">Audit log</a>
+      </nav>
+      <section id="view" aria-labelledby="view-title" aria-busy="false"></section>
+    </div>
+  </main>
+</body>
+</html>

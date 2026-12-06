@@ -1,0 +1,784 @@
+{
+  "info": {
+    "name": "Order Desk QA API — smoke and expected errors",
+    "description": "Run either folder from the top to create a fresh isolated session. Mutation requests use the captured session revision and a per-operation idempotency key. All prices and refunds are integer USD cents. This is a starter smoke suite, not full coverage.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://falcon-mcp-order-lab.saturn00100101.workers.dev/api",
+      "type": "string"
+    },
+    {
+      "key": "sessionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "orderId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "revision",
+      "value": "0",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": ""
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const response = pm.response.json();",
+              "pm.test(\"Readiness and TTL\", function () { pm.expect(response.status).to.eql(\"ok\"); pm.expect(response.sessionTtlHours).to.eql(24); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Fulfillment smoke",
+      "item": [
+        {
+          "name": "Start smoke session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions"
+              ]
+            },
+            "description": "Use a new session for each independent scenario.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"New session has seed data and no orders\", function () { pm.expect(response.id).to.be.a(\"string\"); pm.expect(response.orders).to.eql([]); pm.expect(response.inventory).to.have.lengthOf(6); });",
+                  "pm.test(\"Session begins at revision 0\", function () { pm.expect(response.revision).to.eql(0); });",
+                  "if (response.id) pm.collectionVariables.set(\"sessionId\", response.id);",
+                  "pm.collectionVariables.unset(\"orderId\");",
+                  "if (typeof response.revision === \"number\") pm.collectionVariables.set(\"revision\", String(response.revision));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read initial inventory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{sessionId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"East dock stock starts unreserved\", function () { const dock = response.inventory.find(row => row.warehouse === \"east\" && row.productId === \"dock\"); pm.expect(dock.onHand).to.eql(5); pm.expect(dock.reserved).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create priced draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{revision}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "smoke-create"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{sessionId}}",
+                "orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"northstar\",\n  \"warehouse\": \"east\",\n  \"lines\": [\n    {\n      \"productId\": \"dock\",\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Draft contains the priced order lines\", function () { pm.expect(response.order.status).to.eql(\"draft\"); pm.expect(response.order.total).to.eql(15000); pm.expect(response.order.warehouse).to.eql(\"east\"); });",
+                  "if (response.order && response.order.id) pm.collectionVariables.set(\"orderId\", response.order.id);",
+                  "if (typeof response.session?.revision === \"number\") pm.collectionVariables.set(\"revision\", String(response.session.revision));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reserve order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{revision}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "smoke-reserve"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/orders/{{orderId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{sessionId}}",
+                "orders",
+                "{{orderId}}",
+                "actions"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"reserve\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Order is reserved\", function () { pm.expect(response.order.status).to.eql(\"reserved\"); });",
+                  "pm.test(\"Two units reserved without deducting on-hand\", function () { const dock = response.session.inventory.find(row => row.warehouse === \"east\" && row.productId === \"dock\"); pm.expect(dock.onHand).to.eql(5); pm.expect(dock.reserved).to.eql(2); });",
+                  "if (typeof response.session?.revision === \"number\") pm.collectionVariables.set(\"revision\", String(response.session.revision));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Approve order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{revision}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "smoke-approve"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/orders/{{orderId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{sessionId}}",
+                "orders",
+                "{{orderId}}",
+                "actions"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"approve\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Order is approved\", function () { pm.expect(response.order.status).to.eql(\"approved\"); });",
+                  "if (typeof response.session?.revision === \"number\") pm.collectionVariables.set(\"revision\", String(response.session.revision));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ship order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{revision}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "smoke-ship"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/orders/{{orderId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{sessionId}}",
+                "orders",
+                "{{orderId}}",
+                "actions"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"ship\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Order is shipped\", function () { pm.expect(response.order.status).to.eql(\"shipped\"); });",
+                  "pm.test(\"Ship consumes inventory and clears reservation\", function () { const dock = response.session.inventory.find(row => row.warehouse === \"east\" && row.productId === \"dock\"); pm.expect(dock.onHand).to.eql(3); pm.expect(dock.reserved).to.eql(0); });",
+                  "if (typeof response.session?.revision === \"number\") pm.collectionVariables.set(\"revision\", String(response.session.revision));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deliver order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{revision}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "smoke-deliver"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/orders/{{orderId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{sessionId}}",
+                "orders",
+                "{{orderId}}",
+                "actions"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"deliver\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Order is delivered\", function () { pm.expect(response.order.status).to.eql(\"delivered\"); });",
+                  "if (typeof response.session?.revision === \"number\") pm.collectionVariables.set(\"revision\", String(response.session.revision));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Return order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{revision}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "smoke-return"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/orders/{{orderId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{sessionId}}",
+                "orders",
+                "{{orderId}}",
+                "actions"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"return\",\n  \"lines\": [\n    {\n      \"productId\": \"dock\",\n      \"quantity\": 1\n    }\n  ],\n  \"reason\": \"One unopened unit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Order is delivered\", function () { pm.expect(response.order.status).to.eql(\"delivered\"); });",
+                  "pm.test(\"Single partial return records refund and restock\", function () { const dock = response.session.inventory.find(row => row.warehouse === \"east\" && row.productId === \"dock\"); pm.expect(dock.onHand).to.eql(4); pm.expect(response.order.refundTotal).to.eql(7500); pm.expect(response.order.lines[0].returnedQty).to.eql(1); });",
+                  "pm.test(\"The last audit event describes this action\", function () { pm.expect(response.session.events[response.session.events.length - 1].action).to.eql(\"return\"); });",
+                  "if (typeof response.session?.revision === \"number\") pm.collectionVariables.set(\"revision\", String(response.session.revision));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Expected business errors",
+      "item": [
+        {
+          "name": "Start error session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions"
+              ]
+            },
+            "description": "Use a new session for each independent scenario.",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"New session has seed data and no orders\", function () { pm.expect(response.id).to.be.a(\"string\"); pm.expect(response.orders).to.eql([]); pm.expect(response.inventory).to.have.lengthOf(6); });",
+                  "pm.test(\"Session begins at revision 0\", function () { pm.expect(response.revision).to.eql(0); });",
+                  "if (response.id) pm.collectionVariables.set(\"sessionId\", response.id);",
+                  "pm.collectionVariables.unset(\"orderId\");",
+                  "if (typeof response.revision === \"number\") pm.collectionVariables.set(\"revision\", String(response.revision));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject an unknown product",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{revision}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{sessionId}}",
+                "orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"northstar\",\n  \"warehouse\": \"east\",\n  \"lines\": [\n    {\n      \"productId\": \"nonexistent\",\n      \"quantity\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Unknown SKU error is explicit\", function () { pm.expect(response.error.code).to.eql(\"UNKNOWN_PRODUCT\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create draft for negative checks",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{revision}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "negative-create"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{sessionId}}",
+                "orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"northstar\",\n  \"warehouse\": \"east\",\n  \"lines\": [\n    {\n      \"productId\": \"dock\",\n      \"quantity\": 2\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Draft contains the priced order lines\", function () { pm.expect(response.order.status).to.eql(\"draft\"); pm.expect(response.order.total).to.eql(15000); pm.expect(response.order.warehouse).to.eql(\"east\"); });",
+                  "if (response.order && response.order.id) pm.collectionVariables.set(\"orderId\", response.order.id);",
+                  "if (typeof response.session?.revision === \"number\") pm.collectionVariables.set(\"revision\", String(response.session.revision));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject shipping a draft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "{{revision}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/orders/{{orderId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{sessionId}}",
+                "orders",
+                "{{orderId}}",
+                "actions"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"ship\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () { pm.response.to.have.status(409); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Lifecycle prevents a direct shipment\", function () { pm.expect(response.error.code).to.eql(\"INVALID_TRANSITION\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject a stale revision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "If-Match",
+                "value": "0"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}/orders/{{orderId}}/actions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{sessionId}}",
+                "orders",
+                "{{orderId}}",
+                "actions"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"reserve\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 412\", function () { pm.response.to.have.status(412); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Stale revision includes the latest revision\", function () { pm.expect(response.error.code).to.eql(\"STALE_REVISION\"); pm.expect(response.error.details.revision).to.eql(Number(pm.collectionVariables.get(\"revision\"))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify errors did not mutate the draft",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sessions/{{sessionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sessions",
+                "{{sessionId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "const response = pm.response.json();",
+                  "pm.test(\"Draft and revision survived failed requests\", function () { pm.expect(response.orders).to.have.lengthOf(1); pm.expect(response.orders[0].status).to.eql(\"draft\"); pm.expect(response.events).to.have.lengthOf(1); pm.expect(response.revision).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
