@@ -7,7 +7,7 @@
   },
   "servers": [
     {
-      "url": "https://falcon-mcp-order-lab.saturn00100101.workers.dev/api",
+      "url": "https://falcon-mcp-order-api-production.up.railway.app/api",
       "description": "Hosted QA fixture"
     },
     {

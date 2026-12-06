@@ -7,7 +7,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "https://falcon-mcp-order-lab.saturn00100101.workers.dev/api",
+      "value": "https://falcon-mcp-order-api-production.up.railway.app/api",
       "type": "string"
     },
     {
