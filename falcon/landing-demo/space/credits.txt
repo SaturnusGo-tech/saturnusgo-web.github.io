@@ -1,0 +1,22 @@
+Falcon TMS • Space scene
+
+Earth day, Moon, Saturn, Saturn ring, Jupiter and Neptune surface maps:
+Solar System Scope (INOVE)
+https://www.solarsystemscope.com/textures/
+
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: encoded as WebP, Moon map resized, maps applied to 3D geometry
+and rendered under scene lighting. The particle introduction and stellar
+surfaces are original procedural art. Layout, distances and timing are
+illustrative. The static fallback atlas is generated artwork.
+
+Jupiter 3D model and fallback render:
+NASA Visualization Technology Applications and Development (VTAD)
+https://science.nasa.gov/resource/jupiter-3d-model/
+https://www.nasa.gov/nasa-brand-center/images-and-media/
+
+Changes: embedded surface image resized and re-encoded for the web.
+Original mesh retained. Model presented with Falcon's lighting and motion.
+The fallback is a still of Falcon's render of the same model.
