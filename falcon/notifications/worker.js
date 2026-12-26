@@ -1,4 +1,8 @@
 /* Falcon personal Web Push. No tokens or attachment content are cached here. */
+function isFalconLink(url) {
+  return url.origin === self.location.origin && !url.username && !url.password &&
+    (url.pathname === "/work/" || url.pathname === "/work" || url.pathname.startsWith("/testcases/"));
+}
 self.addEventListener("push", event => {
   event.waitUntil((async () => {
     let message;
@@ -12,7 +16,7 @@ self.addEventListener("push", event => {
     if (current?.data?.identityId !== message.identityId) return;
     if (!current.data.browsers?.some(browser => browser.id === message.destinationId)) return;
     const url = new URL(message.url, self.location.origin);
-    if (url.origin !== self.location.origin || !url.pathname.startsWith("/testcases/")) return;
+    if (!isFalconLink(url)) return;
     await self.registration.showNotification(String(message.title).slice(0,200), {
       body:String(message.body).slice(0,500),tag:String(message.tag),
       icon:"/falcon/falcon-icon.png",data:{url:url.href},renotify:false
@@ -23,7 +27,7 @@ self.addEventListener("notificationclick", event => {
   event.notification.close();
   event.waitUntil((async () => {
     const url = new URL(event.notification.data?.url || "/", self.location.origin);
-    if (url.origin !== self.location.origin) return;
+    if (!isFalconLink(url)) return;
     const windows = await self.clients.matchAll({type:"window",includeUncontrolled:true});
     const target = windows.find(client => new URL(client.url).origin === url.origin);
     if (target) { await target.navigate(url.href); await target.focus(); }
