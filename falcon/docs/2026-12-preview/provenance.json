@@ -1,0 +1,52 @@
+{
+  "captures": [
+    {
+      "file": "/falcon/docs/2026-12-preview/slack-updates.jpg",
+      "source": "isolated-channel-settings-preview",
+      "locale": "en",
+      "sourceState": "slack-workspace-updates",
+      "viewport": {
+        "width": 1728,
+        "height": 1117,
+        "deviceScaleFactor": 2
+      },
+      "sha256": "0b080c2de5ddb3b325cc61ec6108fdd30b07502a8a778e632a840ead04e358a4"
+    },
+    {
+      "file": "/falcon/docs/2026-12-preview/discord-updates.jpg",
+      "source": "isolated-channel-settings-preview",
+      "locale": "en",
+      "sourceState": "discord-workspace-updates",
+      "viewport": {
+        "width": 1728,
+        "height": 1117,
+        "deviceScaleFactor": 2
+      },
+      "sha256": "bbe5f51abf112a33ac50f2b8ae8d9b3c2eadfa749d10733273d9f02747b9e693"
+    },
+    {
+      "file": "/falcon/docs/2026-12-preview-ru/slack-updates.jpg",
+      "source": "isolated-channel-settings-preview",
+      "locale": "ru",
+      "sourceState": "slack-workspace-updates",
+      "viewport": {
+        "width": 1728,
+        "height": 1117,
+        "deviceScaleFactor": 2
+      },
+      "sha256": "2073530d6bccb6b356e4ba08b33d054912b16bd0b60489971ab9e54d4553e43a"
+    },
+    {
+      "file": "/falcon/docs/2026-12-preview-ru/discord-updates.jpg",
+      "source": "isolated-channel-settings-preview",
+      "locale": "ru",
+      "sourceState": "discord-workspace-updates",
+      "viewport": {
+        "width": 1728,
+        "height": 1117,
+        "deviceScaleFactor": 2
+      },
+      "sha256": "a5085459abe7a1836847e0b2472aedd67d60af1d9add68d37f8cd83b64a3d405"
+    }
+  ]
+}
