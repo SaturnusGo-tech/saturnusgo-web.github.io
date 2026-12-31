@@ -1,5 +1,8 @@
 # Integration marks
 
+- `chatgpt.svg` is the unmodified OpenAI Blossom from the [official OpenAI brand assets](https://openai.com/brand/). The file is `OpenAI-logos/SVGs/OAI_OpenAI-Blossom_Black.svg` in the [OpenAI logo archive](https://assets.ctfassets.net/kftzwdyauwt9/1HZOG40P2AQ264b9J2jklX/c16adce3ceff2f2c98669a1c5e100dd9/OpenAI-logos.zip). Retrieved 2026-12-31. SHA-256 `75c1e9fffa5e8c437bec1d67197a73992bca45d166c6ff23215185dea8fae92a`.
+- Terra shares `claude.svg` with the existing Claude integration. See `provider-logo-provenance.json`.
+
 - TeamCity: exact color product mark from the official JetBrains logo repository, `web/teamcity/teamcity.svg`, retrieved 2026-12-03. https://github.com/JetBrains/logos/blob/acdded467670d0202f9292dce7d2369bfad82ff7/web/teamcity/teamcity.svg
 - YouTrack: official JetBrains logo repository, `web/youtrack/youtrack.svg`, retrieved 2026-09-05. https://github.com/JetBrains/logos
 - Jira, Confluence, Trello, Slack, GitHub, GitLab, Jenkins, Linear and Sentry: packaged brand marks from `react-icons@5.7.0` (Font Awesome Brands and Simple Icons sets). https://react-icons.github.io/react-icons/
