@@ -17,6 +17,16 @@
       "sha256": "c3db0dfaf760b702b8490c6cbefe07fd8bfe00db43cae6a0acccf768f44d6179",
       "bytes": 9758,
       "modifications": "None. Exact official SVG bytes. Official favicon explicitly linked from grok.com; brand download https://data.x.ai/logos/SpaceXAI_Grok_Assets.zip returned HTTP 403 from this environment."
+    },
+    {
+      "asset": "telegram.svg",
+      "verifiedAt": "2027-01-02",
+      "officialPage": "https://telegram.org/tour/screenshots",
+      "downloadUrl": "https://telegram.org/file/464001088/1/bI7AJLo7oX4.287931.zip/374fe3b0a59dc60005",
+      "archiveMember": "Logo.svg",
+      "sha256": "54842d414c100f0110f90caf09ff58cd0d229629820e4576bd70befca88befd5",
+      "bytes": 2051,
+      "modifications": "None. Exact official SVG bytes."
     }
   ]
 }

@@ -1,5 +1,7 @@
 # Integration marks
 
+- `telegram.svg` is the original `Logo.svg` from the [Telegram logo archive](https://telegram.org/tour/screenshots). The file identifies the Telegram delivery channel.
+
 - `chatgpt.svg` is the unmodified OpenAI Blossom from the [official OpenAI brand assets](https://openai.com/brand/). The file is `OpenAI-logos/SVGs/OAI_OpenAI-Blossom_Black.svg` in the [OpenAI logo archive](https://assets.ctfassets.net/kftzwdyauwt9/1HZOG40P2AQ264b9J2jklX/c16adce3ceff2f2c98669a1c5e100dd9/OpenAI-logos.zip). Retrieved 2026-12-31. SHA-256 `75c1e9fffa5e8c437bec1d67197a73992bca45d166c6ff23215185dea8fae92a`.
 - Terra shares `claude.svg` with the existing Claude integration. See `provider-logo-provenance.json`.
 
